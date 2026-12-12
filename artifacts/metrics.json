@@ -1,0 +1,45 @@
+{
+  "logreg_baseline": {
+    "nested_macro_f1": 0.8492,
+    "oof_macro_f1": 0.8503,
+    "roc_auc": 0.94509,
+    "log_loss": 0.3002,
+    "best_threshold": 0.7448
+  },
+  "hgb": {
+    "nested_macro_f1": 0.8439,
+    "oof_macro_f1": 0.8461,
+    "roc_auc": 0.9415,
+    "log_loss": 0.24575,
+    "best_threshold": 0.4212
+  },
+  "logreg_l1": {
+    "nested_macro_f1": 0.8509,
+    "oof_macro_f1": 0.8516,
+    "roc_auc": 0.94572,
+    "log_loss": 0.23622,
+    "best_threshold": 0.4327
+  },
+  "logreg_selected": {
+    "nested_macro_f1": 0.8528,
+    "oof_macro_f1": 0.8529,
+    "roc_auc": 0.946,
+    "log_loss": 0.23548,
+    "best_threshold": 0.4349
+  },
+  "survival_logreg": {
+    "nested_macro_f1": 0.8535,
+    "oof_macro_f1": 0.8548,
+    "roc_auc": 0.94602,
+    "log_loss": 0.23482,
+    "best_threshold": 0.4224
+  },
+  "chosen": {
+    "name": "survival_logreg",
+    "parts": [
+      "survival_logreg"
+    ],
+    "threshold": 0.4224,
+    "recall_risk_class_oof": 0.758
+  }
+}

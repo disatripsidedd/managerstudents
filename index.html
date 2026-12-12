@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Штаб спасения от отчисления</title>
+<style>
+  :root {
+    --bg: #070b15;
+    --card: #0f1829;
+    --surface: #1f2d50;
+    --surface-2: #18243f;
+    --text: #e6ebf5;
+    --muted: #8b97b0;
+    --accent: #4f8cff;
+    --accent-soft: rgba(79, 140, 255, 0.14);
+    --low: #22c55e;
+    --mid: #f59e0b;
+    --high: #ef4444;
+    --border: #3a4d80;
+    --locked: #16213a;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    line-height: 1.45;
+    background:
+      radial-gradient(900px 600px at 12% -8%, rgba(99, 102, 241, 0.38) 0%, transparent 60%),
+      radial-gradient(800px 600px at 98% 12%, rgba(20, 184, 166, 0.22) 0%, transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+  /* Едва заметная зернистая текстура */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.07;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  header, main, .admin-view { position: relative; z-index: 1; }
+  header.topbar { z-index: 50; }
+
+  header.topbar { max-width: 1200px; margin: 0 auto; padding: 32px 32px 8px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  h1 { font-size: 26px; margin: 0; font-weight: 600; letter-spacing: -0.01em; color: #ffffff; }
+  main {
+    max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px;
+    display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start;
+  }
+  .hidden { display: none !important; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); margin-bottom: 20px;
+  }
+  .card h2 { font-size: 17px; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  .card-hint { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .badge {
+    width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+  }
+  .lock-tag {
+    margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted);
+    background: var(--locked); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+  }
+  .source {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 14px; background: var(--accent-soft); border-radius: 12px; margin-bottom: 14px; font-size: 14px;
+  }
+  .source-col { display: flex; flex-direction: column; gap: 6px; }
+  .source-grow { flex: 1; min-width: 240px; }
+  .source-label { font-weight: 600; font-size: 13px; color: #b9ccf5; }
+  .source select, .source input {
+    font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #4a5f95; background: var(--surface); color: var(--text);
+  }
+  .source select { min-width: 240px; }
+  .source input { width: 100%; }
+  .source input:disabled, .source select:disabled { background: var(--locked); color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .field-name { font-weight: 600; }
+  input[type="number"], select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    font: inherit; background: var(--surface); color: var(--text); transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="number"]:focus, select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.25);
+  }
+  input:disabled, select:disabled { background: var(--locked); color: var(--muted); cursor: not-allowed; }
+  .number-input { position: relative; }
+  .number-input input[type="number"] { appearance: textfield; padding-right: 58px; }
+  .number-input input::-webkit-inner-spin-button,
+  .number-input input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .number-arrows {
+    position: absolute; inset: 5px 5px 5px auto; display: flex;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px;
+  }
+  .number-arrow {
+    display: grid; place-items: center; width: 23px; padding: 0;
+    border: 0; border-radius: 6px; background: transparent; color: #b9d1ff; cursor: pointer;
+  }
+  .number-arrow + .number-arrow { border-left: 1px solid var(--border); }
+  .number-arrow::before {
+    content: ""; width: 6px; height: 6px;
+    border: solid currentColor; border-width: 2px 2px 0 0;
+    transform: translateY(2px) rotate(-45deg);
+  }
+  .number-arrow.down::before { transform: translateY(-2px) rotate(135deg); }
+  .number-arrow:hover:not(:disabled) { background: #2a4079; color: #fff; }
+  .number-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .number-arrow:disabled { color: var(--muted); cursor: not-allowed; }
+  .toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-top: 16px; }
+  .toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; user-select: none;
+  }
+  .sw {
+    appearance: none; -webkit-appearance: none; width: 42px; height: 24px; border-radius: 999px;
+    background: #33415f; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; margin: 0;
+  }
+  .sw::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; transition: transform 0.2s; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+  .sw:checked { background: var(--accent); }
+  .sw:checked::after { transform: translateX(18px); }
+  .sw:disabled { opacity: 0.55; cursor: not-allowed; }
+  .range-row { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+  .range-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .range-value { min-width: 36px; text-align: right; font-weight: 600; }
+  .stress-face { font-size: 13px; color: var(--text); min-width: 130px; text-align: right; font-weight: 600; white-space: nowrap; }
+  .btn {
+    font: inherit; font-weight: 600; font-size: 14px; padding: 11px 18px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .btn:hover { background: #1f2c4d; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #3d78f0; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  #submit { min-width: 210px; }
+  .actions { display: flex; justify-content: flex-end; margin-top: 20px; }
+  .step-note { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+
+  /* Результат */
+  .result { position: sticky; top: 20px; }
+  .empty { text-align: center; color: var(--muted); padding: 28px 8px; }
+  .empty-icon { font-size: 40px; margin-bottom: 8px; }
+  .ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .student-name { font-weight: 700; font-size: 16px; text-align: center; word-break: break-word; }
+  .ring { position: relative; width: 160px; height: 160px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring-bg { stroke: #22304f; }
+  .ring-fg { transition: stroke-dashoffset 0.6s ease, stroke 0.3s; }
+  .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  .ring-label { font-size: 12px; color: var(--muted); }
+  .level { font-weight: 700; font-size: 16px; }
+  .verdict { color: var(--muted); font-size: 14px; text-align: center; margin: 0; }
+  .section-title {
+    font-size: 14px; font-weight: 700; margin: 20px 0 10px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-size: 13px; padding: 6px 10px; border-radius: 999px;
+    background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+  .chip.engagement { background: rgba(79, 140, 255, 0.14); color: #93c5fd; border-color: rgba(79, 140, 255, 0.35); }
+  .chip.wellbeing { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); }
+  .chip.finance { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+  .recs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .recs li { font-size: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+  .ok {
+    color: #86efac; font-weight: 600; text-align: center; padding: 10px;
+    background: rgba(34, 197, 94, 0.12); border-radius: 10px; border: 1px solid rgba(34, 197, 94, 0.35);
+  }
+  .error {
+    background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35);
+    padding: 12px 14px; border-radius: 12px; font-size: 14px; margin-top: 12px;
+  }
+  .scene { margin: 6px auto 0; max-width: 400px; text-align: center; }
+  .scene-svg { width: 100%; height: auto; display: block; }
+  .scene-text { margin: 6px 0 0; font-weight: 600; font-size: 14px; color: var(--text); opacity: 0; transform: translateY(4px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .scene.live .scene-text { opacity: 1; transform: none; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .spark line { stroke: #f59e0b; stroke-width: 2.2; stroke-linecap: round; }
+  .confetti {
+    position: fixed; top: -20px; width: 8px; height: 13px; border-radius: 2px; z-index: 60;
+    pointer-events: none; animation-name: confettiFall; animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+  }
+  @keyframes confettiFall {
+    to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: 0.2; }
+  }
+
+  /* Подсветка при наведении: блик, свечение и крапинка, тающая к краям */
+  .btn, .account-btn, .menu-item, .remove-btn { position: relative; overflow: hidden; isolation: isolate; }
+  .btn::before, .account-btn::before, .menu-item::before, .remove-btn::before {
+    content: ""; position: absolute; top: -20%; left: -70%; width: 45%; height: 140%; pointer-events: none;
+    background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%);
+    transform: skewX(-18deg); transition: left 0.7s ease; z-index: 1;
+  }
+  .btn::after, .account-btn::after, .menu-item::after, .remove-btn::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 0;
+    background-image: radial-gradient(rgba(190, 215, 255, 0.45) 1px, transparent 1.4px);
+    background-size: 5px 5px;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
+    mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
+  }
+  .btn:hover, .account-btn:hover, .menu-item:hover, .remove-btn:hover {
+    border-color: rgba(120, 165, 255, 0.85);
+    background: linear-gradient(180deg, #2a4079, #1d2f5c);
+    box-shadow: 0 0 0 1px rgba(120, 165, 255, 0.25), 0 10px 26px -8px rgba(79, 140, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transform: translateY(-1px);
+  }
+  .btn:hover::before, .account-btn:hover::before, .menu-item:hover::before, .remove-btn:hover::before { left: 130%; }
+  .btn:hover::after, .account-btn:hover::after, .menu-item:hover::after, .remove-btn:hover::after { opacity: 1; }
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #6aa0ff, #3d78f0); border-color: #8fb4ff; color: #fff;
+    box-shadow: 0 0 0 1px rgba(143, 180, 255, 0.4), 0 12px 28px -8px rgba(79, 140, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  .btn:active, .account-btn:active { transform: translateY(0) scale(0.98); }
+
+  /* Меню аккаунта */
+  .account { position: relative; }
+  .account-btn {
+    display: flex; align-items: center; gap: 10px; font: inherit; cursor: pointer;
+    padding: 5px 12px 5px 5px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--text);
+  }
+  .account-btn:hover { background: var(--surface); }
+  .account-name { font-weight: 600; font-size: 14px; }
+  .chev { color: var(--muted); font-size: 12px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+  }
+  .avatar.small { width: 30px; height: 30px; font-size: 13px; }
+  .account-menu {
+    position: absolute; right: 0; top: calc(100% + 8px); width: 270px; padding: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); z-index: 40;
+  }
+  .menu-head { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 10px; }
+  .menu-item {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: none;
+    background: transparent; border-radius: 10px; cursor: pointer; font: inherit; text-align: left; color: var(--text);
+  }
+  .menu-item:hover { background: var(--surface); }
+  .menu-item b { display: block; font-size: 14px; }
+  .menu-item small { display: block; color: var(--muted); font-size: 12px; }
+  .menu-item .check { margin-left: auto; color: var(--accent); font-weight: 700; visibility: hidden; }
+  .menu-item.active .check { visibility: visible; }
+
+  /* Администратор */
+  .admin-view { max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px; }
+  .admin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .admin-head h2 { margin: 0 0 6px; font-size: 22px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+  table.students { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.students th, table.students td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  table.students th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 13px; }
+  tr.row-green td { background: rgba(34, 197, 94, 0.10); }
+  tr.row-green td:first-child { box-shadow: inset 4px 0 0 var(--low); }
+  tr.row-red td { background: rgba(239, 68, 68, 0.12); }
+  tr.row-red td:first-child { box-shadow: inset 4px 0 0 var(--high); }
+  .remove-btn {
+    border: none; background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 22px; line-height: 1; width: 30px; height: 30px; border-radius: 8px;
+  }
+  .remove-btn:hover { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .empty-table { text-align: center; color: var(--muted); padding: 32px; }
+  .help-box {
+    margin-top: 20px; padding: 16px; border-radius: 12px; background: rgba(251, 146, 60, 0.12); border: 1px solid rgba(251, 146, 60, 0.35);
+  }
+  .help-text { margin: 0 0 12px; font-size: 14px; color: #fdba74; }
+  .help-btn { width: 100%; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.7);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 18px; }
+  .modal input[type="tel"] {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit;
+    background: var(--surface); color: var(--text);
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; padding: 16px; }
+    header.topbar { padding: 24px 16px 4px; }
+    .result { position: static; }
+    .admin-view { padding-left: 16px; padding-right: 16px; }
+  }
+  @media (max-width: 600px) {
+    .grid, .toggles { grid-template-columns: 1fr; }
+    .source select, .source input { min-width: 0; width: 100%; }
+  }
+
+  /* Новые мелочи */
+  .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  /* Гирлянда: провод с лампочками, которые загораются по мере заполнения формы */
+  .sem-map { position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 6px 6px 14px; margin: 0 0 6px; }
+  .sem-map::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 2px; background: #3a4d80; }
+  .bulb {
+    position: relative; width: 12px; height: 16px; border-radius: 50% 50% 46% 46%; margin-top: var(--sag, 0px);
+    background: #2a3550; box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+    transition: background 0.35s ease, box-shadow 0.35s ease;
+  }
+  .bulb::before {
+    content: ""; position: absolute; left: 50%; top: -6px; width: 6px; height: 5px; transform: translateX(-50%);
+    background: #4b5563; border-radius: 2px 2px 0 0;
+  }
+  .bulb.on {
+    background: var(--c); box-shadow: 0 0 6px 1px var(--c), 0 0 16px 3px var(--c);
+    animation: twinkle 2.6s ease-in-out infinite; animation-delay: var(--d, 0s);
+  }
+  @keyframes twinkle { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+  .progress-text { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 0 0 14px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+  .badge-pill {
+    font-size: 12px; padding: 6px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+    animation: fadeIn 0.6s both;
+  }
+  .game { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--card); }
+  .game-score { font-size: 14px; color: var(--muted); margin-bottom: 10px; text-align: center; }
+  .game-field {
+    position: relative; height: 180px; overflow: hidden; border-radius: 12px;
+    background: linear-gradient(180deg, #16213d, #0b1222);
+  }
+  .flake {
+    position: absolute; top: -24px; font-size: 20px; cursor: pointer; user-select: none;
+    animation: flakeFall linear forwards;
+  }
+  @keyframes flakeFall { to { transform: translateY(210px); } }
+  .power { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; background: var(--card); text-align: center; }
+  .power-title { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #facc15; margin-bottom: 12px; }
+  .power-bar { height: 16px; border-radius: 8px; background: #1a2238; border: 1px solid #3a4d80; overflow: hidden; }
+  .power-fill { height: 100%; width: 100%; border-radius: 8px; background: linear-gradient(90deg, #f97316, #facc15); transition: width 0.25s linear; }
+  .power-text { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+  /* Стиль витрины: крупная типографика, бегущая строка, появление при прокрутке */
+  .intro { position: relative; }
+  .intro::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(7, 11, 21, .89), rgba(7, 11, 21, .76) 62%, rgba(7, 11, 21, .68)),
+      url("/assets/sgtu-campus.webp") center 42% / cover no-repeat;
+    mask-image: linear-gradient(#000 57%, transparent);
+  }
+  .hero { max-width: 1200px; margin: 0 auto; padding: 56px 32px 36px; position: relative; z-index: 1; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #8fb4ff; margin: 0 0 16px; }
+  .hero-title { font-size: clamp(40px, 6.2vw, 76px); line-height: 1.02; letter-spacing: -0.03em; font-weight: 600; color: #fff; margin: 0 0 18px; }
+  .hero-sub { max-width: 560px; color: var(--muted); font-size: 17px; margin: 0 0 26px; }
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .reveal.in { opacity: 1; transform: none; }
+  .btn { border-radius: 999px; padding: 12px 22px; }
+  .card { border-radius: 22px; }
+  h1 { letter-spacing: -0.01em; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+  @media (max-width: 960px) { .hero { padding: 36px 16px 24px; } }
+</style>
+</head>
+<body>
+<div class="intro">
+<header class="topbar">
+  <div class="brand">
+    <h1 id="site-title">Штаб спасения от отчисления</h1>
+  </div>
+  <div class="account" id="account">
+    <button type="button" class="account-btn" id="account-btn" aria-haspopup="true" aria-expanded="false">
+      <span class="avatar" id="avatar">С</span>
+      <span class="account-name" id="account-name">Студент</span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="account-menu hidden" id="account-menu" role="menu">
+      <div class="menu-head">Аккаунты</div>
+      <button type="button" class="menu-item active" data-profile="student" role="menuitem">
+        <span class="avatar small">С</span>
+        <span><b>Студент</b><small>Опрос и запрос помощи</small></span>
+        <span class="check">✓</span>
+      </button>
+      <button type="button" class="menu-item" data-profile="admin" role="menuitem">
+        <span class="avatar small">А</span>
+        <span><b>Администратор</b><small>Список студентов</small></span>
+        <span class="check">✓</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <h2 class="hero-title">Заметить риск раньше,<br>чем он станет отчислением.</h2>
+  <p class="hero-sub">Опрос, прогноз и меры поддержки в одном месте. Студент видит свой результат, куратор видит, кому нужна помощь.</p>
+</section>
+</div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main id="student-view">
+  <form id="form" novalidate>
+    <div class="sem-map" id="sem-map"></div>
+    <p class="progress-text"><span id="progress-label">Заполнено 0%</span><span id="progress-count"></span></p>
+
+    <!-- Шаг 1: данные студента. Для A и B заполняет вуз, для нового студента — сотрудник. -->
+    <section class="card" id="step1">
+      <h2><span class="badge">1</span>Данные студента<span class="lock-tag" id="lock-tag">Заполнено системой</span></h2>
+      <p class="card-hint" id="step1-hint">Эти поля берутся из деканата, системы обучения и финансового отдела.</p>
+
+      <div class="source">
+        <div class="source-col">
+          <span class="source-label">Студент</span>
+          <select id="record">
+            <option value="">— выберите студента —</option>
+            <option value="high">Студент A</option>
+            <option value="low">Студент B</option>
+            <option value="new">Новый студент (заполнить с нуля)</option>
+          </select>
+        </div>
+        <div class="source-col source-grow">
+          <span class="source-label">ФИО студента</span>
+          <input type="text" id="fio" placeholder="Фамилия Имя Отчество" disabled required>
+        </div>
+      </div>
+
+      <fieldset id="admin-fields" disabled>
+        <div class="grid">
+          <label class="field">
+            <span class="field-name">Пол</span>
+            <select name="gender" required>
+              <option value="">— выберите —</option>
+              <option value="Female">Женский</option>
+              <option value="Male">Мужской</option>
+              <option value="Non-binary">Небинарный</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-name">Программа</span>
+            <select name="program" required>
+              <option value="">— выберите —</option>
+              <option>Computer Science</option>
+              <option>Business</option>
+              <option>Health Sciences</option>
+              <option>Engineering</option>
+              <option>Arts &amp; Humanities</option>
+              <option>Natural Sciences</option>
+              <option>Education</option>
+              <option>Law</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-name">Возраст при поступлении, лет</span>
+            <input type="number" name="age_at_enrollment" min="15" max="60" step="1" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Средний балл в школе (2–5)</span>
+            <input type="number" name="high_school_gpa" min="2" max="5" step="0.01" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Балл вступительного испытания</span>
+            <input type="number" name="admission_score" min="0" max="100" step="1" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Средний балл первого семестра (2–5)</span>
+            <input type="number" name="sem1_gpa" min="2" max="5" step="0.01" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Сдано кредитов, %</span>
+            <input type="number" name="sem1_credits_passed_pct" min="0" max="100" step="0.1" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Посещаемость, %</span>
+            <input type="number" name="attendance_pct" min="0" max="100" step="0.1" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Входы в систему обучения, раз/нед</span>
+            <input type="number" name="lms_logins_week" min="0" max="100" step="0.1" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Оплачиваемая работа, ч/нед</span>
+            <input type="number" name="part_time_job_hours" min="0" max="80" step="0.1" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Дорога до вуза, км</span>
+            <input type="number" name="commute_km" min="0" max="500" step="0.1" required>
+          </label>
+          <label class="field">
+            <span class="field-name">Финансовая помощь, тыс. $</span>
+            <input type="number" name="financial_aid_usd_k" min="0" max="100" step="0.1" required>
+          </label>
+        </div>
+        <div class="toggles">
+          <label class="toggle">Иностранный студент <input type="checkbox" class="sw" name="international"></label>
+          <label class="toggle">Первый в семье в вузе <input type="checkbox" class="sw" name="first_generation"></label>
+          <label class="toggle">Есть стипендия <input type="checkbox" class="sw" name="scholarship"></label>
+          <label class="toggle">Просрочка оплаты обучения <input type="checkbox" class="sw" name="tuition_debt"></label>
+        </div>
+      </fieldset>
+      <p class="step-note" id="step1-note">Сначала выберите студента.</p>
+    </section>
+
+    <!-- Шаг 2: вопросы студенту -->
+    <section class="card" id="step2">
+      <h2><span class="badge">2</span>Ответы студента</h2>
+      <p class="card-hint">Ответы помогают подобрать поддержку. Отвечайте как есть: они нужны, чтобы подсказать полезные шаги.</p>
+
+      <div class="grid">
+        <label class="field">
+          <span class="field-name">Самостоятельная учёба, ч/нед</span>
+          <input type="number" name="study_hours_week" min="0" max="80" step="0.1" required>
+        </label>
+        <label class="field">
+          <span class="field-name">Использование ИИ для учёбы, ч/нед</span>
+          <input type="number" name="ai_tool_hours_week" min="0" max="80" step="0.1" required>
+        </label>
+        <label class="field">
+          <span class="field-name">Индекс стресса (от 1 до 10)</span>
+          <div class="range-row">
+            <input type="range" name="stress_index" min="1" max="10" step="0.1" value="5.5" data-out="out_stress">
+            <span class="range-value" id="out_stress">5.5</span>
+            <span class="stress-face" id="stress-face">🙂 Умеренный</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="submit">Получить результат</button>
+      </div>
+    </section>
+
+  </form>
+
+  <aside class="card result" id="result">
+    <div class="empty">
+      <p>Выберите студента, заполните данные и ответы. Здесь появятся уровень риска, причины и меры поддержки.</p>
+    </div>
+  </aside>
+</main>
+
+<section id="admin-view" class="admin-view hidden">
+  <div class="admin-head">
+    <div>
+      <h2>Камеры наблюдения</h2>
+      <div class="legend">
+        <span><span class="dot" style="background: var(--low)"></span>Низкий риск</span>
+        <span><span class="dot" style="background: var(--high)"></span>Высокий риск, запросил помощь</span>
+      </div>
+    </div>
+    <button type="button" class="btn" id="clear-all">Очистить список</button>
+  </div>
+  <div class="table-wrap">
+    <table class="students">
+      <thead>
+        <tr><th>ФИО</th><th>Программа</th><th>Риск</th><th>Уровень</th><th>Телефон</th><th>Дата опроса</th><th></th></tr>
+      </thead>
+      <tbody id="students-body"></tbody>
+    </table>
+  </div>
+  <p class="empty-table hidden" id="empty-table">Камеры пусты. Тихая ночь.</p>
+</section>
+
+<div class="modal-backdrop hidden" id="help-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h3 id="modal-title">Обратиться за помощью</h3>
+    <p class="card-hint">Оставьте номер телефона, и куратор свяжется с вами.</p>
+    <label class="field">
+      <span class="field-name">Номер телефона</span>
+      <input type="tel" id="phone" placeholder="+79179675252">
+    </label>
+    <p class="error hidden" id="modal-error"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="modal-cancel">Отмена</button>
+      <button type="button" class="btn btn-primary" id="modal-send">Отправить запрос</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  const form = document.getElementById("form");
+  for (const input of form.querySelectorAll('input[type="number"]')) {
+    const label = input.closest("label.field");
+    const field = el("div", { class: "field" });
+    const row = el("div", { class: "number-input" });
+    const arrows = el("div", { class: "number-arrows" });
+    const fieldName = label.textContent.trim();
+    input.id ||= "number-" + input.name;
+    label.htmlFor = input.id;
+    label.classList.remove("field");
+
+    for (const [direction, action] of [["up", "Увеличить"], ["down", "Уменьшить"]]) {
+      const button = el("button", {
+        type: "button", class: "number-arrow " + direction,
+        "aria-label": action + ": " + fieldName,
+      });
+      button.addEventListener("click", () => {
+        if (input.matches(":disabled, [readonly]")) return;
+        const previous = input.value;
+        if (direction === "up") input.stepUp();
+        else input.stepDown();
+        if (input.value !== previous) {
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+      arrows.append(button);
+    }
+
+    label.replaceWith(field);
+    field.append(label, row);
+    row.append(input, arrows);
+  }
+  const result = document.getElementById("result");
+  const submitBtn = document.getElementById("submit");
+  const recordSelect = document.getElementById("record");
+  const fioInput = document.getElementById("fio");
+  const adminFields = document.getElementById("admin-fields");
+  const lockTag = document.getElementById("lock-tag");
+  const step1Note = document.getElementById("step1-note");
+  const step1Hint = document.getElementById("step1-hint");
+
+  // Данные вуза для демо. В реальной системе их загружает сервер из базы вуза.
+  const RECORDS = {
+    high: {
+      gender: "Male", program: "Business", age_at_enrollment: 19, international: 0,
+      first_generation: 1, scholarship: 0, high_school_gpa: 3.95, admission_score: 58,
+      attendance_pct: 61.0, part_time_job_hours: 24, lms_logins_week: 1.2,
+      commute_km: 22.0, financial_aid_usd_k: 0.5, tuition_debt: 1,
+      sem1_gpa: 3.05, sem1_credits_passed_pct: 42.0,
+    },
+    low: {
+      gender: "Female", program: "Computer Science", age_at_enrollment: 18, international: 0,
+      first_generation: 0, scholarship: 1, high_school_gpa: 4.85, admission_score: 92,
+      attendance_pct: 91.0, part_time_job_hours: 0, lms_logins_week: 7.5,
+      commute_km: 6.0, financial_aid_usd_k: 5.0, tuition_debt: 0,
+      sem1_gpa: 4.63, sem1_credits_passed_pct: 96.0,
+    },
+  };
+
+  const NAMES = { high: "Студент A", low: "Студент B" };
+
+  // Ответы студентов A и B по умолчанию (нейтральные)
+  const SELF_DEFAULTS = { study_hours_week: 11, ai_tool_hours_week: 2, stress_index: 5.4 };
+
+  const ADMIN_NUMBERS = [
+    "age_at_enrollment", "high_school_gpa", "admission_score", "sem1_gpa",
+    "sem1_credits_passed_pct", "attendance_pct", "lms_logins_week", "part_time_job_hours",
+    "commute_km", "financial_aid_usd_k",
+  ];
+  const ADMIN_SELECTS = ["gender", "program"];
+  const TOGGLES = ["international", "first_generation", "scholarship", "tuition_debt"];
+  const SELF_FIELDS = ["study_hours_week", "ai_tool_hours_week", "stress_index"];
+
+  // Пустые значения для нового студента
+  function emptyValues() {
+    const obj = {};
+    [...ADMIN_NUMBERS, ...ADMIN_SELECTS, ...SELF_FIELDS].forEach((k) => (obj[k] = ""));
+    TOGGLES.forEach((k) => (obj[k] = false));
+    obj.stress_index = 5.5; // ползунок не может быть пустым, ставим середину шкалы
+    return obj;
+  }
+
+  function setValues(values) {
+    for (const [key, value] of Object.entries(values)) {
+      const el = form.elements[key];
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = Boolean(value);
+      else el.value = value;
+    }
+  }
+
+  // Читаем все поля формы. Отключённые тоже читаются, но не редактируются.
+  function collect() {
+    const data = {};
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      if (el.type === "checkbox") data[el.name] = el.checked ? 1 : 0;
+      else if (el.type === "number") data[el.name] = parseFloat(el.value);
+      else data[el.name] = el.value;
+    }
+    return data;
+  }
+
+  function showPlaceholder(message) {
+    result.innerHTML = '<div class="empty"><p>' + message + '</p></div>';
+  }
+
+  // Живое значение над ползунком
+  function syncRange(input) {
+    const out = document.getElementById(input.dataset.out);
+    if (out) out.textContent = Number(input.value).toFixed(1);
+    const face = document.getElementById("stress-face");
+    if (face && input.name === "stress_index") face.textContent = stressLabel(Number(input.value));
+  }
+  form.querySelectorAll('input[type="range"]').forEach((input) => {
+    input.addEventListener("input", () => syncRange(input));
+  });
+
+  // Выбор студента
+  recordSelect.addEventListener("change", () => {
+    const key = recordSelect.value;
+
+    if (!key) {
+      adminFields.disabled = true;
+      fioInput.disabled = true;
+      fioInput.value = "";
+      lockTag.textContent = "Заполнено системой";
+      step1Hint.textContent = "Эти поля берутся из деканата, системы обучения и финансового отдела.";
+      step1Note.textContent = "Сначала выберите студента.";
+      showPlaceholder("Выберите студента, заполните данные и ответы. Здесь появятся уровень риска, причины и меры поддержки.");
+      return;
+    }
+
+    if (key === "new") {
+      // Новый студент: все поля пустые, заполняет сотрудник
+      setValues(emptyValues());
+      syncRange(form.elements["stress_index"]);
+      adminFields.disabled = false;
+      fioInput.disabled = false;
+      fioInput.value = "";
+      lockTag.textContent = "Новый студент";
+      step1Hint.textContent = "Введите ФИО и заполните все поля. Все поля обязательны.";
+      step1Note.textContent = "После заполнения всех полей нажмите «Получить результат».";
+      showPlaceholder("Заполните данные студента и ответы на вопросы.");
+      return;
+    }
+
+    // Студенты A и B: данные вуза, поля заблокированы
+    setValues(RECORDS[key]);
+    setValues(SELF_DEFAULTS);
+    syncRange(form.elements["stress_index"]);
+    adminFields.disabled = true;
+    fioInput.disabled = true;
+    fioInput.value = NAMES[key];
+    lockTag.textContent = "Заполнено системой";
+    step1Hint.textContent = "Эти поля берутся из деканата, системы обучения и финансового отдела.";
+    step1Note.textContent = "Данные загружены. Ответьте на вопросы ниже и нажмите «Получить результат».";
+    showPlaceholder("Ответьте на вопросы и нажмите «Получить результат».");
+  });
+
+  // Цвета и подписи
+  const LEVEL_COLOR = { "низкий": "var(--low)", "повышенный": "var(--mid)", "высокий": "var(--high)" };
+  const LEVEL_TEXT = { "низкий": "Риск низкий", "повышенный": "Риск повышенный", "высокий": "Риск высокий" };
+  const VERDICT = {
+    "низкий": "Студент, судя по данным, на стабильном пути. Плановое наблюдение достаточно.",
+    "повышенный": "Есть признаки, на которые стоит обратить внимание до конца семестра.",
+    "высокий": "Нужна активная поддержка: вмешательство лучше начать как можно раньше.",
+  };
+
+  function el(tag, attrs = {}, text = "") {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  // Сцена под результатом. Движения заданы SMIL-анимацией: у каждой руки и ноги свой поворот,
+  // вращение идёт вокруг точки крепления. Пользовательских данных в разметке нет.
+  const EASE = ".42 0 .58 1";
+  function anim(type, values, keyTimes, dur) {
+    const splines = Array(values.length - 1).fill(EASE).join(";");
+    return '<animateTransform attributeName="transform" type="' + type + '" values="' +
+      values.join(";") + '" keyTimes="' + keyTimes.join(";") + '" dur="' + dur +
+      '" calcMode="spline" keySplines="' + splines + '" fill="freeze"/>';
+  }
+  function rot(angles, keyTimes, dur) {
+    return anim("rotate", angles.map((a) => a + " 0 0"), keyTimes, dur);
+  }
+  function move(offsets, keyTimes, dur) {
+    return anim("translate", offsets, keyTimes, dur);
+  }
+
+  // Лица: эмоции задаются отдельно для каждого студента
+  const FACES = {
+    smirk: // ехидный: прищур, одна бровь вздёрнута, кривая ухмылка
+      '<path d="M-6.5,-53.5 Q-4,-55.5 -1.5,-53.5" fill="none" stroke="#1c2333" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M1.5,-53.5 Q4,-55.5 6.5,-53.5" fill="none" stroke="#1c2333" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<line x1="-7" y1="-59" x2="-2" y2="-58" stroke="#3b2a1a" stroke-width="1.4"/>' +
+      '<line x1="2" y1="-59.5" x2="7" y2="-62.5" stroke="#3b2a1a" stroke-width="1.4"/>' +
+      '<path d="M-3,-44 Q2,-41.5 6,-46" fill="none" stroke="#7a3b1e" stroke-width="1.6" stroke-linecap="round"/>',
+    scared: // испуганный: круглые глаза, брови вверх, открытый рот, капля пота
+      '<ellipse cx="-4" cy="-53" rx="2.8" ry="3.4" fill="#fff" stroke="#1c2333" stroke-width="1"/>' +
+      '<ellipse cx="4" cy="-53" rx="2.8" ry="3.4" fill="#fff" stroke="#1c2333" stroke-width="1"/>' +
+      '<circle cx="-4" cy="-52.5" r="1.2" fill="#1c2333"/>' +
+      '<circle cx="4" cy="-52.5" r="1.2" fill="#1c2333"/>' +
+      '<path d="M-8,-60 Q-5,-63 -2,-61" fill="none" stroke="#3b2a1a" stroke-width="1.3"/>' +
+      '<path d="M2,-61 Q5,-63 8,-60" fill="none" stroke="#3b2a1a" stroke-width="1.3"/>' +
+      '<ellipse cx="0" cy="-44" rx="2.8" ry="3.4" fill="#7f1d1d"/>' +
+      '<path d="M10,-64 Q12,-60 10,-58 Q8,-60 10,-64 Z" fill="#60a5fa"/>',
+    happy: // довольный: закрытые глаза-дуги, широкая улыбка, румянец
+      '<path d="M-6.5,-52 Q-4,-56 -1.5,-52" fill="none" stroke="#1c2333" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M1.5,-52 Q4,-56 6.5,-52" fill="none" stroke="#1c2333" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<circle cx="-6" cy="-48" r="1.8" fill="#f87171" opacity="0.6"/>' +
+      '<circle cx="6" cy="-48" r="1.8" fill="#f87171" opacity="0.6"/>' +
+      '<path d="M-5.5,-46 Q0,-39 5.5,-46 Q0,-43.5 -5.5,-46 Z" fill="#7f1d1d"/>'
+  };
+
+  // Фигура студента: (0,0) — бедро, ноги до земли, руки от плеча
+  function figure(x, p, look) {
+    const hair = '<path d="M-10,-53 Q-12,-66 0,-66 Q12,-66 10,-53 Q6,-60 0,-61 Q-6,-60 -10,-53 Z" fill="' + look.hair + '"/>';
+    const head = '<ellipse cx="0" cy="-52" rx="9.5" ry="11" fill="#f1c27d" stroke="#8a5a2b" stroke-width="1"/>' +
+      hair + '<g>' + (p.faceFade || "") + FACES[look.face] + '</g>';
+    const torso = '<rect x="-3" y="-43" width="6" height="6" fill="#e0a96a"/>' +
+      '<path d="M-11,-38 Q0,-42 11,-38 L10,-2 Q0,2 -10,-2 Z" fill="' + look.shirt + '"/>';
+    const arm = (dx, dxHand, anim) => '<g transform="translate(' + dx + ' -36)"><g>' + (anim || "") +
+      '<line x1="0" y1="0" x2="' + dxHand + '" y2="26" stroke="' + look.sleeve + '" stroke-width="6.5" stroke-linecap="round"/>' +
+      '<circle cx="' + dxHand + '" cy="27" r="3.3" fill="#f1c27d"/></g></g>';
+    const leg = (dx, anim) => '<g transform="translate(' + (dx > 0 ? 4 : -4) + ' 0)"><g>' + (anim || "") +
+      '<line x1="0" y1="0" x2="' + dx + '" y2="28" stroke="#475569" stroke-width="7" stroke-linecap="round"/>' +
+      '<ellipse cx="' + (dx + (dx > 0 ? 2 : -2)) + '" cy="29.5" rx="4.2" ry="2.2" fill="#e2e8f0"/></g></g>';
+    return '<g transform="translate(' + x + ' 142)">' + (p.fade || "") + '<g>' + (p.scale || "") + '<g>' + (p.move || "") + '<g>' + (p.tilt || "") +
+      leg(-5, p.legB) + leg(5, p.legF) +
+      arm(-9, -6, p.armB) + arm(9, 7, p.armF) +
+      torso + head +
+      '</g></g></g></g>';
+  }
+
+  // Миниатюра здания СГТУ по мотивам фото: широкий фасад, портик, флаги, баннер, щит, ёлки и буквы впереди
+  function building() {
+    const defs = '<defs><filter id="sgtuShadow" x="-10%" y="-30%" width="125%" height="170%">' +
+      '<feDropShadow dx="2" dy="4" stdDeviation="2.2" flood-color="#000" flood-opacity="0.6"/></filter></defs>';
+    const win = (x, y) => '<rect x="' + x + '" y="' + y + '" width="12" height="14" rx="1" fill="#9ab9cc" stroke="#fff" stroke-width="1.1"/>';
+    let rows = "";
+    [96, 124].forEach((y) => {
+      [30, 56, 82, 160, 186, 212].forEach((x) => { rows += win(x, y); });
+    });
+    const trees = [[6, 40, 58], [24, 30, 70], [44, 26, 90]].map(([x, top, base]) =>
+      '<polygon points="' + (x + 8) + ',' + top + ' ' + x + ',' + base + ' ' + (x + 16) + ',' + base + '" fill="#2f6b4f"/>').join("");
+    const flags = [[82, "#dc2626"], [98, "#2563eb"], [114, "#f8fafc"]].map(([x, c]) =>
+      '<line x1="' + x + '" y1="104" x2="' + x + '" y2="170" stroke="#94a3b8" stroke-width="1.6"/>' +
+      '<rect x="' + x + '" y="104" width="11" height="7" fill="' + c + '" stroke="#cbd5e1" stroke-width="0.6"/>').join("");
+    return defs + trees +
+      '<rect x="20" y="58" width="236" height="112" rx="2" fill="#efe6d2" stroke="#d8ccb0"/>' +
+      '<rect x="66" y="40" width="124" height="20" fill="#e6dbc1" stroke="#d8ccb0"/>' +
+      '<rect x="16" y="56" width="244" height="6" fill="#e2d5b7"/>' +
+      '<rect x="30" y="76" width="200" height="14" fill="#1f6fae"/>' +
+      '<text x="122" y="86.5" font-size="8" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif">ТВОЁ БУДУЩЕЕ НАЧИНАЕТСЯ ЗДЕСЬ!</text>' +
+      '<rect x="234" y="77" width="22" height="12" fill="#fff"/>' +
+      '<text x="245" y="86.5" font-size="8" font-weight="900" fill="#1f6fae" text-anchor="middle" font-family="Arial, sans-serif">СГТУ</text>' +
+      '<rect x="60" y="106" width="44" height="30" rx="2" fill="#f3efe6" stroke="#d8ccb0"/>' +
+      '<path d="M66,128 Q74,114 82,126 Q90,116 98,128" fill="none" stroke="#cbbfa6" stroke-width="2"/>' +
+      rows +
+      '<polygon points="104,114 136,104 168,114 168,120 104,120" fill="#e2d5b7"/>' +
+      '<rect x="108" y="120" width="4" height="50" fill="#fbf6ea"/>' +
+      '<rect x="118" y="120" width="4" height="50" fill="#fbf6ea"/>' +
+      '<rect x="128" y="120" width="4" height="50" fill="#fbf6ea"/>' +
+      '<rect x="138" y="120" width="4" height="50" fill="#fbf6ea"/>' +
+      '<rect x="148" y="120" width="4" height="50" fill="#fbf6ea"/>' +
+      '<rect x="122" y="140" width="22" height="30" fill="#5f86a3"/>' +
+      '<rect x="176" y="100" width="46" height="36" rx="2" fill="#fff" stroke="#cbd5e1"/>' +
+      '<rect x="180" y="104" width="38" height="28" fill="#1f6fae"/>' +
+      '<text x="199" y="121" font-size="9" font-weight="900" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif">95</text>' +
+      '<text x="199" y="129" font-size="5" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif">лет СГТУ</text>' +
+      flags +
+      '<rect x="20" y="170" width="236" height="6" fill="#d6c9ab"/>' +
+      '<line x1="0" y1="170" x2="400" y2="170" stroke="#94a3b8" stroke-width="2"/>' +
+      '<text x="8" y="190" font-family="Arial Black, Arial, sans-serif" font-size="34" font-weight="900" fill="#1f6fae" stroke="#15527f" stroke-width="1" filter="url(#sgtuShadow)">СГТУ</text>';
+  }
+
+  // Пинок: студент отлетает и падает на землю
+  function kickScene() {
+    const D = "3.4s";
+    const T = [0, 0.3, 0.45, 0.6, 0.8, 1];
+    const TB = [0, 0.45, 0.6, 0.78, 0.9, 1];
+    const A = {
+      move: move(["0 0", "10 0", "10 0", "10 0", "10 0", "10 0"], T, D),
+      legF: rot([0, 14, -78, -78, -6, 0], T, D),
+      armF: rot([0, -20, -30, 14, 0, 0], T, D),
+      armB: rot([0, 10, 18, -4, 0, 0], T, D),
+      legB: rot([0, -4, 6, 0, 0, 0], T, D),
+    };
+    const B = {
+      move: move(["0 0", "0 0", "12 -30", "18 14", "18 14", "18 14"], TB, D),
+      tilt: rot([0, 0, 44, 90, 96, 96], TB, D),
+      armF: rot([0, 0, -150, -95, -125, -115], TB, D),
+      armB: rot([0, 0, 110, 70, 95, 90], TB, D),
+      legF: rot([0, 0, -40, 25, 8, 0], TB, D),
+      legB: rot([0, 0, 30, -20, -10, 0], TB, D),
+    };
+    // Искра в точке контакта ноги и фигуры
+    const rays = [[-150, 12], [-100, 9], [-55, 14], [-15, 8], [25, 11], [70, 13], [115, 8], [160, 10]];
+    const rayLines = rays.map(([deg, len]) => {
+      const r = (deg * Math.PI) / 180;
+      return '<line x1="' + (3 * Math.cos(r)).toFixed(1) + '" y1="' + (3 * Math.sin(r)).toFixed(1) +
+        '" x2="' + (len * Math.cos(r)).toFixed(1) + '" y2="' + (len * Math.sin(r)).toFixed(1) + '"/>';
+    }).join("");
+    const spark = '<g transform="translate(322 140)"><g>' +
+      anim("scale", ["0", "0", "1.2", "1", "1"], [0, 0.44, 0.5, 0.6, 1], D) +
+      '<g class="spark">' + rayLines +
+      '<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.44;0.5;0.8;1" dur="' + D + '" fill="freeze"/>' +
+      '</g></g></g>';
+    return figure(280, A, { shirt: "#1d4ed8", sleeve: "#1e40af", hair: "#2b1d12", face: "smirk" }) +
+      figure(330, B, { shirt: "#e2e8f0", sleeve: "#cbd5e1", hair: "#5b3a1e", face: "scared" }) + spark;
+  }
+
+  // Рукопожатие: оба тянут руки навстречу на уровне пояса, ладони встречаются, затем трясут
+  function happyScene() {
+    const D = "2.6s";
+    const T = [0, 0.2, 0.4, 0.5, 0.6, 0.72, 0.84, 1];
+    const A = {
+      armF: rot([0, 0, -50, -40, -60, -40, -60, -50], T, D),
+    };
+    const B = {
+      armB: rot([0, 0, 50, 40, 60, 40, 60, 50], T, D),
+    };
+    const sparkle = '<g transform="translate(304 116)"><g>' +
+      anim("scale", ["0", "0", "1", "1"], [0, 0.5, 0.62, 1], D) +
+      '<path d="M0,-9 L2.2,-2.2 L9,0 L2.2,2.2 L0,9 L-2.2,2.2 L-9,0 L-2.2,-2.2 Z" fill="#facc15"/></g></g>';
+    return figure(270, A, { shirt: "#1d4ed8", sleeve: "#1e40af", hair: "#2b1d12", face: "happy" }) +
+      figure(336, B, { shirt: "#e2e8f0", sleeve: "#cbd5e1", hair: "#5b3a1e", face: "happy" }) + sparkle;
+  }
+
+  function buildScene(atRisk) {
+    const box = el("div", { class: "scene" });
+    const art = atRisk ? kickScene() : happyScene();
+    const text = atRisk
+      ? "Ой! Давайте разберём, что поможет, и найдём поддержку."
+      : "Отличный результат! Так держать.";
+    box.innerHTML =
+      '<svg viewBox="0 0 400 220" class="scene-svg" aria-hidden="true">' + building() + art + '</svg>' +
+      '<p class="scene-text" style="transition-delay:' + (atRisk ? "2.9s" : "1.2s") + '">' + text + '</p>';
+    return box;
+  }
+
+  function renderResult(data, name) {
+    const C = 2 * Math.PI * 54;
+    const p = data.risk_probability;
+    const color = LEVEL_COLOR[data.level] || "var(--accent)";
+    const percent = Math.round(p * 100);
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const wrap = el("div", { class: "ring-wrap" });
+    wrap.appendChild(el("div", { class: "student-name" }, name));
+
+    const ring = el("div", { class: "ring" });
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("width", "160");
+    svg.setAttribute("height", "160");
+    svg.setAttribute("viewBox", "0 0 120 120");
+
+    const bg = document.createElementNS(svgNS, "circle");
+    bg.setAttribute("cx", "60"); bg.setAttribute("cy", "60"); bg.setAttribute("r", "54");
+    bg.setAttribute("fill", "none"); bg.setAttribute("stroke-width", "12"); bg.setAttribute("class", "ring-bg");
+
+    const fg = document.createElementNS(svgNS, "circle");
+    fg.setAttribute("cx", "60"); fg.setAttribute("cy", "60"); fg.setAttribute("r", "54");
+    fg.setAttribute("fill", "none"); fg.setAttribute("stroke-width", "12");
+    fg.setAttribute("stroke-linecap", "round"); fg.setAttribute("stroke", color);
+    fg.setAttribute("class", "ring-fg");
+    fg.setAttribute("stroke-dasharray", String(C));
+    fg.setAttribute("stroke-dashoffset", String(C));
+
+    svg.appendChild(bg);
+    svg.appendChild(fg);
+    ring.appendChild(svg);
+
+    const text = el("div", { class: "ring-text" });
+    const valueEl = el("div", { class: "ring-value" }, "0%");
+    text.appendChild(valueEl);
+    countUp(valueEl, percent);
+    text.appendChild(el("div", { class: "ring-label" }, "вероятность"));
+    ring.appendChild(text);
+    wrap.appendChild(ring);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fg.setAttribute("stroke-dashoffset", String(C * (1 - p)));
+    }));
+
+    const level = el("div", { class: "level" }, LEVEL_TEXT[data.level] || data.level);
+    level.style.color = color;
+    wrap.appendChild(level);
+    wrap.appendChild(el("p", { class: "verdict" }, VERDICT[data.level] || ""));
+    wrap.appendChild(el("p", { class: "verdict" }, "Зона риска: " + Math.round(data.threshold * 100) + "%"));
+
+    result.innerHTML = "";
+    result.appendChild(wrap);
+    const scene = buildScene(data.at_risk);
+    result.appendChild(scene);
+    watchScene(scene);
+    if (!data.at_risk) celebrate();
+
+    if (data.reasons.length) {
+      result.appendChild(el("div", { class: "section-title" }, "Что повлияло"));
+      const chips = el("div", { class: "chips" });
+      for (const r of data.reasons) chips.appendChild(el("span", { class: "chip " + r.category }, r.text));
+      result.appendChild(chips);
+    } else {
+      result.appendChild(el("div", { class: "ok" }, "Явных факторов риска не найдено"));
+    }
+
+    if (data.recommendations.length) {
+      result.appendChild(el("div", { class: "section-title" }, "Меры поддержки"));
+      const list = el("ul", { class: "recs" });
+      for (const t of data.recommendations) list.appendChild(el("li", {}, t));
+      result.appendChild(list);
+    }
+  }
+
+  function renderError(message) {
+    result.innerHTML = "";
+    result.appendChild(el("div", { class: "error" }, message));
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!recordSelect.value) {
+      renderError("Сначала выберите студента в списке вверху.");
+      return;
+    }
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const name = fioInput.value.trim();
+    if (!name) {
+      renderError("Введите ФИО студента.");
+      fioInput.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Считаю…";
+    const stopPower = startPowerDrain();
+    try {
+      const response = await fetch("/survey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...collect(), full_name: name }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        renderError(data.error || "Ошибка при обработке данных");
+        return;
+      }
+      renderResult(data, name);
+      if (data.at_risk) appendHelp(data.id);
+    } catch (err) {
+      renderError("Не удалось связаться с сервисом. Проверьте, что он запущен.");
+    } finally {
+      stopPower();
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Получить результат";
+    }
+  });
+
+  // ----- Профили -----
+  const studentView = document.getElementById("student-view");
+  const adminView = document.getElementById("admin-view");
+  const profileButtons = document.querySelectorAll(".menu-item");
+  let adminTimer = null;
+
+  function setProfile(profile) {
+    const isAdmin = profile === "admin";
+    studentView.classList.toggle("hidden", isAdmin);
+    adminView.classList.toggle("hidden", !isAdmin);
+    profileButtons.forEach((b) => b.classList.toggle("active", b.dataset.profile === profile));
+    const info = PROFILE_INFO[profile];
+    document.getElementById("site-title").textContent = info.title;
+    document.title = info.title;
+    document.getElementById("account-name").textContent = info.name;
+    document.getElementById("avatar").textContent = info.letter;
+    toggleMenu(false);
+    if (isAdmin) {
+      loadStudents();
+      adminTimer = setInterval(loadStudents, 5000);
+    } else if (adminTimer) {
+      clearInterval(adminTimer);
+      adminTimer = null;
+    }
+  }
+  profileButtons.forEach((b) => b.addEventListener("click", () => setProfile(b.dataset.profile)));
+
+  // ----- Администратор: таблица студентов -----
+  function capitalize(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" });
+  }
+
+  function renderStudents(list) {
+    const body = document.getElementById("students-body");
+    const empty = document.getElementById("empty-table");
+    body.innerHTML = "";
+    empty.classList.toggle("hidden", list.length > 0);
+    for (const s of list) {
+      const tr = el("tr", { class: s.at_risk ? "row-red" : "row-green" });
+      tr.appendChild(el("td", {}, s.full_name));
+      tr.appendChild(el("td", {}, s.program));
+      tr.appendChild(el("td", {}, s.risk_percent + "%"));
+      tr.appendChild(el("td", {}, capitalize(s.level)));
+      tr.appendChild(el("td", {}, s.phone || "—"));
+      tr.appendChild(el("td", {}, formatDate(s.submitted_at)));
+      const removeCell = el("td", {});
+      const removeBtn = el("button", {
+        type: "button", class: "remove-btn", title: "Удалить студента", "aria-label": "Удалить студента",
+      }, "×");
+      removeBtn.addEventListener("click", () => removeStudent(s.id));
+      removeCell.appendChild(removeBtn);
+      tr.appendChild(removeCell);
+      body.appendChild(tr);
+    }
+  }
+
+  async function loadStudents() {
+    try {
+      const response = await fetch("/students");
+      if (response.ok) renderStudents(await response.json());
+    } catch (err) {
+      // сеть недоступна: попробуем при следующем обновлении
+    }
+  }
+  async function removeStudent(id) {
+    try {
+      await fetch("/students/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+    } catch (err) {
+      // сеть недоступна: список обновится при следующей проверке
+    }
+    loadStudents();
+  }
+
+  document.getElementById("clear-all").addEventListener("click", async () => {
+    if (!confirm("Удалить всех студентов из списка?")) return;
+    try {
+      await fetch("/students/clear", { method: "POST" });
+    } catch (err) {
+      // сеть недоступна
+    }
+    loadStudents();
+  });
+
+  // ----- Студент: запрос помощи при высоком риске -----
+  const helpModal = document.getElementById("help-modal");
+  const phoneInput = document.getElementById("phone");
+  const modalError = document.getElementById("modal-error");
+  let currentId = null;
+
+  function appendHelp(id) {
+    currentId = id;
+    const box = el("div", { class: "help-box" });
+    box.appendChild(el("p", { class: "help-text" },
+      "Результат указывает на высокий риск. Вы можете обратиться за помощью: куратор свяжется с вами."));
+    const btn = el("button", { type: "button", class: "btn btn-primary help-btn" }, "Обратиться за помощью");
+    btn.addEventListener("click", openHelp);
+    box.appendChild(btn);
+    result.appendChild(box);
+  }
+
+  function openHelp() {
+    modalError.classList.add("hidden");
+    helpModal.classList.remove("hidden");
+    phoneInput.focus();
+  }
+
+  function closeHelp() {
+    helpModal.classList.add("hidden");
+  }
+
+  document.getElementById("modal-cancel").addEventListener("click", closeHelp);
+  helpModal.addEventListener("click", (e) => {
+    if (e.target === helpModal) closeHelp();
+  });
+
+  document.getElementById("modal-send").addEventListener("click", async () => {
+    modalError.classList.add("hidden");
+    const phone = phoneInput.value.trim();
+    try {
+      const response = await fetch("/help", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: currentId, phone }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        modalError.textContent = data.error || "Не удалось отправить запрос";
+        modalError.classList.remove("hidden");
+        return;
+      }
+      closeHelp();
+      const box = result.querySelector(".help-box");
+      if (box) {
+        box.innerHTML = "";
+        box.appendChild(el("p", { class: "help-text" },
+          "Запрос отправлен. Куратор свяжется с вами по номеру " + phone + "."));
+      }
+    } catch (err) {
+      modalError.textContent = "Не удалось отправить запрос. Проверьте, что сервис запущен.";
+      modalError.classList.remove("hidden");
+    }
+  });
+
+  // ----- Меню аккаунта в правом верхнем углу -----
+  const PROFILE_INFO = {
+    student: { name: "Студент", letter: "С", title: document.title },
+    admin: { name: "Администратор", letter: "А", title: "Семестр под присмотром" },
+  };
+  const accountEl = document.getElementById("account");
+  const accountBtn = document.getElementById("account-btn");
+  const accountMenu = document.getElementById("account-menu");
+
+  function toggleMenu(open) {
+    accountMenu.classList.toggle("hidden", !open);
+    accountBtn.setAttribute("aria-expanded", String(open));
+  }
+
+  accountBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleMenu(accountMenu.classList.contains("hidden"));
+  });
+  document.addEventListener("click", (e) => {
+    if (!accountEl.contains(e.target)) toggleMenu(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") toggleMenu(false);
+  });
+
+  // ----- Смайлик стресса и конфетти -----
+  function stressLabel(v) {
+    if (v < 3) return "😌 Низкий";
+    if (v < 5) return "🙂 Умеренный";
+    if (v < 7) return "😬 Повышенный";
+    if (v < 9) return "😰 Высокий";
+    return "🤯 Критический";
+  }
+
+  function celebrate() {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const colors = ["#4f8cff", "#8fb4ff", "#e2e8f0", "#facc15", "#22c55e"];
+    for (let i = 0; i < 40; i++) {
+      const piece = document.createElement("span");
+      piece.className = "confetti";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.background = colors[i % colors.length];
+      piece.style.setProperty("--dx", Math.random() * 160 - 80 + "px");
+      piece.style.setProperty("--rot", Math.random() * 720 - 360 + "deg");
+      piece.style.animationDuration = 1.8 + Math.random() * 1.4 + "s";
+      piece.style.animationDelay = Math.random() * 0.4 + "s";
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 3600);
+    }
+  }
+
+  // ----- Падающий снег на фоне (бесконечно) -----
+  (function snowfall() {
+    const canvas = document.getElementById("snow");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+    let w = 0, hgt = 0;
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      w = window.innerWidth;
+      hgt = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = hgt * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function makeFlake(anywhere) {
+      return {
+        x: Math.random() * w,
+        y: anywhere ? Math.random() * hgt : -10,
+        r: 0.6 + Math.random() * 2.2,
+        speed: 0.35 + Math.random() * 0.9,
+        phase: Math.random() * Math.PI * 2,
+        sway: 0.2 + Math.random() * 0.5,
+        alpha: 0.35 + Math.random() * 0.5,
+      };
+    }
+
+    function frame() {
+      ctx.clearRect(0, 0, w, hgt);
+      for (const f of flakes) {
+        f.y += f.speed;
+        f.phase += 0.01;
+        f.x += Math.sin(f.phase) * f.sway;
+        if (f.y > hgt + 10) Object.assign(f, makeFlake(false));
+        ctx.globalAlpha = f.alpha;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+
+    resize();
+    const count = Math.min(220, Math.floor(w / 7));
+    flakes = Array.from({ length: count }, () => makeFlake(true));
+    window.addEventListener("resize", () => { resize(); });
+    frame();
+  })();
+
+  // ----- Карта семестра, питание, счётчик и звук результата -----
+  let lastProgressPct = 0;
+  const semMap = document.getElementById("sem-map");
+  const BULB_COLORS = ["#facc15", "#f97316", "#22c55e", "#60a5fa", "#f43f5e", "#a78bfa"];
+  for (let i = 0; i < 15; i++) {
+    const sag = Math.round(7 * (1 - Math.pow((i - 7) / 7, 2)));
+    const bulb = el("span", { class: "bulb" });
+    bulb.style.setProperty("--sag", sag + "px");
+    bulb.style.setProperty("--c", BULB_COLORS[i % BULB_COLORS.length]);
+    bulb.style.setProperty("--d", (i * 0.17).toFixed(2) + "s");
+    semMap.appendChild(bulb);
+  }
+  function updateProgress() {
+    const fields = [...form.querySelectorAll("input[name], select[name], #fio")]
+      .filter((f) => f.type !== "checkbox" && f.type !== "range");
+    const filled = fields.filter((f) => String(f.value).trim() !== "").length;
+    const total = fields.length || 1;
+    lastProgressPct = Math.round((filled / total) * 100);
+    const lit = Math.round((lastProgressPct / 100) * 15);
+    [...semMap.children].forEach((seg, i) => seg.classList.toggle("on", i < lit));
+    document.getElementById("progress-label").textContent = "Заполнено " + lastProgressPct + "%";
+    document.getElementById("progress-count").textContent = filled + " из " + total + " полей";
+  }
+  form.addEventListener("input", updateProgress);
+  form.addEventListener("change", updateProgress);
+  recordSelect.addEventListener("change", updateProgress);
+  updateProgress();
+
+  // Счётчик на кольце: плавно доходит до значения
+  function countUp(node, target) {
+    const start = performance.now();
+    const dur = 900;
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      node.textContent = Math.round(target * t) + "%";
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // «Питание системы» во время расчёта: садится постепенно, как батарейка на ночном посту
+  function startPowerDrain() {
+    result.innerHTML = "";
+    const box = el("div", { class: "power" });
+    box.appendChild(el("div", { class: "power-title" }, "Питание системы"));
+    const bar = el("div", { class: "power-bar" });
+    const fill = el("div", { class: "power-fill" });
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    const text = el("div", { class: "power-text" }, "100% · Расчёт идёт…");
+    box.appendChild(text);
+    result.appendChild(box);
+    let p = 100;
+    const timer = setInterval(() => {
+      p = Math.max(6, p - 2);
+      fill.style.width = p + "%";
+      text.textContent = p + "% · Расчёт идёт…";
+    }, 250);
+    return () => clearInterval(timer);
+  }
+
+
+  // ----- Вступление и появление блоков при прокрутке -----
+  const revealables = document.querySelectorAll(".card");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) {
+          en.target.classList.add("in");
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealables.forEach((c) => { c.classList.add("reveal"); io.observe(c); });
+  } else {
+    revealables.forEach((c) => c.classList.add("in"));
+  }
+
+  // ----- Анимация сцены запускается, когда блок виден на экране -----
+  function watchScene(scene) {
+    const svg = scene.querySelector("svg");
+    if (!svg) return;
+    svg.pauseAnimations();
+    svg.setCurrentTime(0);
+    const io = new IntersectionObserver((entries) => {
+      if (!scene.isConnected) { io.disconnect(); return; }
+      entries.forEach((en) => {
+        if (en.isIntersecting) {
+          svg.setCurrentTime(0);
+          svg.unpauseAnimations();
+          scene.classList.add("live");
+        } else {
+          svg.pauseAnimations();
+          scene.classList.remove("live");
+        }
+      });
+    }, { threshold: 0.5 });
+    io.observe(scene);
+  }
+</script>
+</body>
+</html>
